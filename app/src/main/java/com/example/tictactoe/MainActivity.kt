@@ -12,6 +12,7 @@ import android.widget.Button
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
+import android.widget.FrameLayout
 
 class MainActivity : Activity() {
 
@@ -69,7 +70,7 @@ class MainActivity : Activity() {
     private fun createInterface() {
 
         val scroll = ScrollView(this).apply {
-            fillViewport = true
+            isFillViewport = true
             setBackgroundColor(Color.rgb(45, 55, 160))
         }
 
@@ -81,12 +82,12 @@ class MainActivity : Activity() {
         }
 
         scroll.addView(
-            root,
-            ScrollView.LayoutParams(
-                ScrollView.LayoutParams.MATCH_PARENT,
-                ScrollView.LayoutParams.WRAP_CONTENT
-            )
-        )
+    root,
+    FrameLayout.LayoutParams(
+        FrameLayout.LayoutParams.MATCH_PARENT,
+        FrameLayout.LayoutParams.WRAP_CONTENT
+    )
+)
 
         // ЗАГОЛОВОК
 
