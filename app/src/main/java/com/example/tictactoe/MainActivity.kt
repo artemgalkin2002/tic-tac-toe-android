@@ -1,3 +1,4 @@
+
 package com.example.tictactoe
 
 import android.app.Activity
@@ -9,6 +10,7 @@ import android.view.Gravity
 import android.view.View
 import android.widget.Button
 import android.widget.LinearLayout
+import android.widget.ScrollView
 import android.widget.TextView
 
 class MainActivity : Activity() {
@@ -17,6 +19,7 @@ class MainActivity : Activity() {
     private var playerSymbol = 'X'
     private var computerSymbol = 'O'
     private var gameOver = false
+
     private var playerScore = 0
     private var computerScore = 0
 
@@ -27,7 +30,12 @@ class MainActivity : Activity() {
     private lateinit var choiceLayout: LinearLayout
     private lateinit var boardLayout: LinearLayout
     private lateinit var newGameButton: Button
-    private val cells = mutableListOf<Button>()
+
+    private val cells = mutableListOf<TextView>()
+
+    private fun dp(value: Int): Int {
+        return (value * resources.displayMetrics.density).toInt()
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -51,13 +59,36 @@ class MainActivity : Activity() {
         )
     }
 
+    private fun rounded(color: Int, radius: Int): GradientDrawable {
+        return GradientDrawable().apply {
+            setColor(color)
+            cornerRadius = dp(radius).toFloat()
+        }
+    }
+
     private fun createInterface() {
+
+        val scroll = ScrollView(this).apply {
+            fillViewport = true
+            setBackgroundColor(Color.rgb(45, 55, 160))
+        }
+
         root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            gravity = Gravity.CENTER
-            setPadding(20, 20, 20, 20)
+            gravity = Gravity.CENTER_HORIZONTAL
+            setPadding(dp(18), dp(20), dp(18), dp(25))
             background = gradient()
         }
+
+        scroll.addView(
+            root,
+            ScrollView.LayoutParams(
+                ScrollView.LayoutParams.MATCH_PARENT,
+                ScrollView.LayoutParams.WRAP_CONTENT
+            )
+        )
+
+        // ЗАГОЛОВОК
 
         val title = TextView(this).apply {
             text = "КРЕСТИКИ-НОЛИКИ"
@@ -67,99 +98,193 @@ class MainActivity : Activity() {
             gravity = Gravity.CENTER
         }
 
-        root.addView(title)
+        root.addView(
+            title,
+            LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                dp(55)
+            )
+        )
+
+        // СЧЁТ
 
         val scoreRow = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER
-            setPadding(0, 25, 0, 15)
         }
 
-        scorePlayer = scoreText("ИГРОК\n0")
-        scoreComputer = scoreText("КОМПЬЮТЕР\n0")
+        scorePlayer = createScoreCard("ИГРОК")
+        scoreComputer = createScoreCard("КОМПЬЮТЕР")
 
-        scoreRow.addView(scorePlayer, LinearLayout.LayoutParams(0, 75, 1f))
-        scoreRow.addView(scoreComputer, LinearLayout.LayoutParams(0, 75, 1f))
-        root.addView(scoreRow)
+        scoreRow.addView(
+            scorePlayer.parent as View,
+            LinearLayout.LayoutParams(0, dp(85), 1f).apply {
+                setMargins(dp(5), dp(5), dp(5), dp(5))
+            }
+        )
+
+        scoreRow.addView(
+            scoreComputer.parent as View,
+            LinearLayout.LayoutParams(0, dp(85), 1f).apply {
+                setMargins(dp(5), dp(5), dp(5), dp(5))
+            }
+        )
+
+        root.addView(
+            scoreRow,
+            LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                dp(100)
+            )
+        )
+
+        // СООБЩЕНИЕ
 
         status = TextView(this).apply {
             text = "Выбери, за кого будешь играть"
             textSize = 18f
+            typeface = Typeface.DEFAULT_BOLD
             setTextColor(Color.WHITE)
             gravity = Gravity.CENTER
-            setPadding(0, 15, 0, 20)
+            setPadding(0, dp(12), 0, dp(15))
         }
-        root.addView(status)
+
+        root.addView(
+            status,
+            LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT
+            )
+        )
+
+        // ВЫБОР СИМВОЛА
 
         choiceLayout = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER
         }
 
-        val xButton = createButton("КРЕСТИКИ  X", Color.WHITE, Color.rgb(65, 55, 160))
-        val oButton = createButton("НОЛИКИ  O", Color.WHITE, Color.rgb(65, 55, 160))
+        val xButton = createButton(
+            "КРЕСТИКИ  X",
+            Color.WHITE,
+            Color.rgb(65, 55, 160)
+        )
+
+        val oButton = createButton(
+            "НОЛИКИ  O",
+            Color.WHITE,
+            Color.rgb(65, 55, 160)
+        )
 
         xButton.setOnClickListener { startGame('X') }
         oButton.setOnClickListener { startGame('O') }
 
-        choiceLayout.addView(xButton, LinearLayout.LayoutParams(0, 65, 1f).apply {
-            setMargins(5, 5, 5, 5)
-        })
-        choiceLayout.addView(oButton, LinearLayout.LayoutParams(0, 65, 1f).apply {
-            setMargins(5, 5, 5, 5)
-        })
+        choiceLayout.addView(
+            xButton,
+            LinearLayout.LayoutParams(0, dp(60), 1f).apply {
+                setMargins(dp(4), dp(5), dp(4), dp(5))
+            }
+        )
 
-        root.addView(choiceLayout)
+        choiceLayout.addView(
+            oButton,
+            LinearLayout.LayoutParams(0, dp(60), 1f).apply {
+                setMargins(dp(4), dp(5), dp(4), dp(5))
+            }
+        )
+
+        root.addView(
+            choiceLayout,
+            LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                dp(75)
+            )
+        )
+
+        // ИГРОВОЕ ПОЛЕ
+
+        val screenWidth = (
+            resources.displayMetrics.widthPixels /
+                resources.displayMetrics.density
+            ).toInt()
+
+        val boardSize = (screenWidth - 48).coerceIn(220, 330)
+        val cellSize = (boardSize - 12) / 3
 
         boardLayout = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             gravity = Gravity.CENTER
             visibility = View.GONE
-            setPadding(0, 10, 0, 10)
+            setPadding(dp(6), dp(6), dp(6), dp(6))
             background = rounded(Color.WHITE, 18)
         }
 
         for (row in 0..2) {
+
             val rowLayout = LinearLayout(this).apply {
                 orientation = LinearLayout.HORIZONTAL
                 gravity = Gravity.CENTER
             }
 
             for (col in 0..2) {
+
                 val index = row * 3 + col
 
-                val cell = Button(this).apply {
+                val cell = TextView(this).apply {
                     text = ""
-                    textSize = 38f
+                    textSize = 48f
                     typeface = Typeface.DEFAULT_BOLD
-                    isAllCaps = false
-                    setTextColor(Color.rgb(65, 55, 160))
-                    background = rounded(Color.rgb(245, 245, 255), 10)
-                    setOnClickListener { playerMove(index) }
+                    gravity = Gravity.CENTER
+                    includeFontPadding = false
+
+                    setTextColor(Color.rgb(45, 75, 220))
+                    background = rounded(
+                        Color.rgb(235, 235, 255),
+                        12
+                    )
+
+                    isClickable = true
+                    isFocusable = true
+
+                    setOnClickListener {
+                        playerMove(index)
+                    }
                 }
 
-                val params = LinearLayout.LayoutParams(0, 88, 1f)
-                params.setMargins(4, 4, 4, 4)
+                val params = LinearLayout.LayoutParams(
+                    0,
+                    dp(cellSize - 8),
+                    1f
+                )
+
+                params.setMargins(
+                    dp(4), dp(4), dp(4), dp(4)
+                )
+
                 rowLayout.addView(cell, params)
                 cells.add(cell)
             }
 
-            val rowParams = LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT, 96
+            boardLayout.addView(
+                rowLayout,
+                LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.MATCH_PARENT,
+                    dp(cellSize)
+                )
             )
-            rowParams.setMargins(5, 0, 5, 0)
-            boardLayout.addView(rowLayout, rowParams)
         }
 
         root.addView(
             boardLayout,
             LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT,
-                300
+                dp(boardSize),
+                dp(boardSize)
             ).apply {
-                setMargins(0, 5, 0, 10)
+                setMargins(0, dp(8), 0, dp(10))
             }
         )
+
+        // НОВАЯ ИГРА
 
         newGameButton = createButton(
             "НОВАЯ ИГРА",
@@ -168,6 +293,7 @@ class MainActivity : Activity() {
         )
 
         newGameButton.visibility = View.GONE
+
         newGameButton.setOnClickListener {
             startGame(playerSymbol)
         }
@@ -175,55 +301,87 @@ class MainActivity : Activity() {
         root.addView(
             newGameButton,
             LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT, 60
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                dp(58)
             ).apply {
-                setMargins(0, 15, 0, 0)
+                setMargins(0, dp(12), 0, 0)
             }
         )
 
-        setContentView(root)
+        setContentView(scroll)
     }
 
-    private fun scoreText(value: String): TextView {
-        return TextView(this).apply {
-            text = value
-            textSize = 18f
+    // КАРТОЧКА СЧЁТА
+
+    private fun createScoreCard(label: String): TextView {
+
+        val card = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            gravity = Gravity.CENTER
+            background = rounded(
+                Color.rgb(85, 75, 180),
+                14
+            )
+        }
+
+        val labelView = TextView(this).apply {
+            text = label
+            textSize = 14f
             typeface = Typeface.DEFAULT_BOLD
             setTextColor(Color.WHITE)
             gravity = Gravity.CENTER
         }
+
+        val numberView = TextView(this).apply {
+            text = "0"
+            textSize = 32f
+            typeface = Typeface.DEFAULT_BOLD
+            setTextColor(Color.WHITE)
+            gravity = Gravity.CENTER
+        }
+
+        card.addView(labelView)
+        card.addView(numberView)
+
+        numberView.tag = card
+
+        return numberView
     }
 
-    private fun rounded(color: Int, radius: Int): GradientDrawable {
-        return GradientDrawable().apply {
-            setColor(color)
-            cornerRadius = radius.toFloat()
-        }
-    }
+    // КНОПКИ
 
     private fun createButton(
         label: String,
         textColor: Int,
         backgroundColor: Int
     ): Button {
+
         return Button(this).apply {
             text = label
             textSize = 16f
             isAllCaps = false
             typeface = Typeface.DEFAULT_BOLD
             setTextColor(textColor)
+            minHeight = 0
+            minWidth = 0
             background = rounded(backgroundColor, 16)
         }
     }
 
+    // ОБНОВЛЕНИЕ СЧЁТА
+
     private fun showScores() {
-        scorePlayer.text = "ИГРОК\n$playerScore"
-        scoreComputer.text = "КОМПЬЮТЕР\n$computerScore"
+        scorePlayer.text = playerScore.toString()
+        scoreComputer.text = computerScore.toString()
     }
 
+    // НАЧАЛО ИГРЫ
+
     private fun startGame(symbol: Char) {
+
         playerSymbol = symbol
         computerSymbol = if (symbol == 'X') 'O' else 'X'
+
         board = MutableList(9) { ' ' }
         gameOver = false
 
@@ -240,23 +398,37 @@ class MainActivity : Activity() {
         }
     }
 
+    // ОТОБРАЖЕНИЕ КРЕСТИКОВ И НОЛИКОВ
+
     private fun updateBoard() {
+
         for (i in 0..8) {
+
             val value = board[i]
-            cells[i].text = if (value == ' ') "" else value.toString()
+
+            cells[i].text =
+                if (value == ' ') "" else value.toString()
+
             cells[i].isEnabled = !gameOver && value == ' '
 
             cells[i].setTextColor(
-                if (value == 'X') Color.rgb(65, 75, 210)
-                else Color.rgb(160, 65, 180)
+                if (value == 'X') {
+                    Color.rgb(35, 75, 225)
+                } else {
+                    Color.rgb(180, 45, 190)
+                }
             )
         }
     }
 
+    // ХОД ИГРОКА
+
     private fun playerMove(index: Int) {
+
         if (gameOver || board[index] != ' ') return
 
         board[index] = playerSymbol
+
         updateBoard()
 
         if (checkResult()) return
@@ -264,16 +436,23 @@ class MainActivity : Activity() {
         computerMove()
     }
 
+    // ХОД КОМПЬЮТЕРА
+
     private fun computerMove() {
+
         if (gameOver) return
 
         var bestMove = -1
         var bestScore = Int.MIN_VALUE
 
         for (i in 0..8) {
+
             if (board[i] == ' ') {
+
                 board[i] = computerSymbol
+
                 val score = minimax(false, 0)
+
                 board[i] = ' '
 
                 if (score > bestScore) {
@@ -291,7 +470,13 @@ class MainActivity : Activity() {
         checkResult()
     }
 
-    private fun minimax(isComputerTurn: Boolean, depth: Int): Int {
+    // ЛОГИКА КОМПЬЮТЕРА
+
+    private fun minimax(
+        isComputerTurn: Boolean,
+        depth: Int
+    ): Int {
+
         val winner = getWinner()
 
         if (winner == computerSymbol) return 10 - depth
@@ -299,29 +484,53 @@ class MainActivity : Activity() {
         if (board.none { it == ' ' }) return 0
 
         if (isComputerTurn) {
+
             var best = Int.MIN_VALUE
+
             for (i in 0..8) {
+
                 if (board[i] == ' ') {
+
                     board[i] = computerSymbol
-                    best = maxOf(best, minimax(false, depth + 1))
+
+                    best = maxOf(
+                        best,
+                        minimax(false, depth + 1)
+                    )
+
                     board[i] = ' '
                 }
             }
+
             return best
+
         } else {
+
             var best = Int.MAX_VALUE
+
             for (i in 0..8) {
+
                 if (board[i] == ' ') {
+
                     board[i] = playerSymbol
-                    best = minOf(best, minimax(true, depth + 1))
+
+                    best = minOf(
+                        best,
+                        minimax(true, depth + 1)
+                    )
+
                     board[i] = ' '
                 }
             }
+
             return best
         }
     }
 
+    // ПРОВЕРКА ПОБЕДИТЕЛЯ
+
     private fun getWinner(): Char {
+
         val lines = arrayOf(
             intArrayOf(0, 1, 2),
             intArrayOf(3, 4, 5),
@@ -334,8 +543,14 @@ class MainActivity : Activity() {
         )
 
         for (line in lines) {
+
             val a = board[line[0]]
-            if (a != ' ' && a == board[line[1]] && a == board[line[2]]) {
+
+            if (
+                a != ' ' &&
+                a == board[line[1]] &&
+                a == board[line[2]]
+            ) {
                 return a
             }
         }
@@ -343,22 +558,28 @@ class MainActivity : Activity() {
         return ' '
     }
 
+    // ПРОВЕРКА РЕЗУЛЬТАТА
+
     private fun checkResult(): Boolean {
+
         val winner = getWinner()
 
         if (winner == playerSymbol) {
+
             playerScore++
             finishGame("Ты победил! 🎉")
             return true
         }
 
         if (winner == computerSymbol) {
+
             computerScore++
             finishGame("Компьютер победил!")
             return true
         }
 
         if (board.none { it == ' ' }) {
+
             finishGame("Ничья!")
             return true
         }
@@ -366,7 +587,10 @@ class MainActivity : Activity() {
         return false
     }
 
+    // ЗАВЕРШЕНИЕ ИГРЫ
+
     private fun finishGame(message: String) {
+
         gameOver = true
         status.text = message
 
@@ -378,6 +602,7 @@ class MainActivity : Activity() {
 
         showScores()
         updateBoard()
+
         newGameButton.visibility = View.VISIBLE
     }
 }
